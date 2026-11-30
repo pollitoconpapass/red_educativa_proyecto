@@ -6,6 +6,7 @@ Arranque (con el controlador ya corriendo):  sudo python3 topologia.py
 
 from config import config as cfg
 from mininet.cli import CLI
+from mininet.link import TCLink
 from mininet.log import setLogLevel, warn
 from mininet.net import Mininet
 from mininet.node import OVSKernelSwitch, RemoteController
@@ -19,6 +20,7 @@ class EduNet(Topo):
             if anterior is not None:
                 self.addLink(anterior, switch)
             anterior = switch
+            perfil = sede["perfil"]
             for host in sede["hosts"]:
                 nodo = self.addHost(
                     host["nombre"],
@@ -27,7 +29,14 @@ class EduNet(Topo):
                     mac=host["mac"],
                     defaultRoute=None,
                 )
-                self.addLink(nodo, switch)
+                # TCLink = tc/netem: ancho de banda, retardo y perdida del enlace
+                # de acceso. netem aplica el retardo en cada sentido, por eso el
+                # RTT medido con ping es ~2x el valor de la tabla del informe.
+                self.addLink(
+                    nodo, switch, cls=TCLink,
+                    bw=perfil["bw"], delay=f"{perfil['retardo']}ms",
+                    loss=perfil["perdida"],
+                )
 
 
 def main():
