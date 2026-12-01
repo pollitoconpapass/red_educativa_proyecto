@@ -14,18 +14,30 @@ calculada desde `DOCUMENTO` y `PERMISO_ACCESO` de la BD `red_educativa`.
 - Los hosts `invitado-*` no tienen `id_usuario`, así que no tienen permisos.
 
 ```mermaid
-flowchart LR
-    BD[("BD<br/>DOCUMENTO<br/>PERMISO_ACCESO")]
-    CFG["config.py<br/>MAC, IP, id_usuario"]
-    POL["politica.py<br/>¿es autor o tiene permiso?"]
-    RYU["Ryu<br/>instala las reglas"]
-    SW["Switches<br/>drop en prioridad 100"]
-    HOST["Host pide un documento<br/>responde o se bloquea"]
+flowchart TD
+    subgraph ARRANQUE["1. Al arrancar: el controlador prepara la red"]
+        A1["Se conecta un switch"] --> A2["Ryu lee la base de datos"]
+        A2 --> A3["Revisa cada host:<br/>¿es el autor del documento?"]
+        A3 --> A4{"¿Tiene permiso<br/>en PERMISO_ACCESO?"}
+        A4 -- "Sí, o es el autor" --> A5["No pone regla:<br/>el tráfico pasa (prioridad 10)"]
+        A4 -- "No" --> A6["Pone una regla de bloqueo:<br/>drop (prioridad 100)"]
+        A5 --> A7["Switch listo con su política"]
+        A6 --> A7
+    end
 
-    BD --> POL
-    CFG --> POL
-    POL --> RYU --> SW --> HOST
+    subgraph VIVO["2. En vivo: un host pide un documento"]
+        B1["Un host pide<br/>http://IP-del-autor:8000+N"] --> B2["El switch mira<br/>las reglas de ese puerto"]
+        B2 --> B3{"¿Hay una regla<br/>de bloqueo para él?"}
+        B3 -- "No" --> B4["El paquete se reenvía<br/>y el host recibe el documento"]
+        B3 -- "Sí" --> B5["El paquete se descarta:<br/>el host no recibe nada"]
+    end
+
+    A7 -.-> B1
 ```
+
+En resumen: al arrancar, Ryu traduce los permisos de la BD en reglas dentro de
+los switches. Después, cada switch decide solo, sin consultar a nadie, si el
+paquete de un host pasa o se descarta.
 
 La BD aporta **qué documentos hay y quién tiene permiso**; `config.py` aporta
 **quién es cada host** (MAC/IP/`id_usuario`); `politica.py` junta ambos y decide.
