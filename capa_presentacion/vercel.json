@@ -1,4 +1,11 @@
 {
   "buildCommand": "sh build.sh",
-  "outputDirectory": "."
+  "outputDirectory": ".",
+  "routes": [
+    {
+      "src": "/api/(.*)",
+      "dest": "${EDUNET_API_URL}/$1",
+      "env": ["EDUNET_API_URL"]
+    }
+  ]
 }
