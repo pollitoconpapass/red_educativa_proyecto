@@ -43,6 +43,10 @@ function mensajeDeError(cuerpo, estado) {
 }
 
 async function solicitar(ruta, opciones = {}) {
+  if (!window.EDUNET_API_URL) {
+    throw new ErrorApi("Falta configurar la URL de la API (js/config.js).", 0);
+  }
+
   const {
     metodo = "GET",
     cuerpo,
