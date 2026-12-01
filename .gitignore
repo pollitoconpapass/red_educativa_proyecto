@@ -6,3 +6,6 @@
 cache/
 tmp/
 api/almacenamiento/
+
+# Configuración local generada por build.sh (contiene la URL real de la API)
+capa_presentacion/js/config.js
