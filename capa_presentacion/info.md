@@ -20,25 +20,26 @@ abierto para que el portal se sirva desde otro origen.
 
 ## Despliegue en Vercel
 
-No hay compilación: Vercel ejecuta `build.sh`, que escribe `js/config.js` a partir
-de la variable de entorno `EDUNET_API_URL` en el servidor de Vercel. Así la URL
-del backend nunca queda en el repositorio.
+Vercel ejecuta `build.sh`, que escribe `js/config.js` con la base `/api` (mismo
+dominio), y `vercel.json` proxya `/api/*` hacia `EDUNET_API_URL`. Así el navegador
+solo habla con `https://…vercel.app` (sin contenido mixto) y el backend sigue
+siendo `http://…`: la llamada por HTTP la hace Vercel, no el navegador. La URL
+real nunca queda en el repositorio.
 
 1. Importar el repositorio y poner **Root Directory** = `capa_presentacion`.
 2. Framework preset: **Other** (lo demás lo toma de `vercel.json`).
-3. En *Settings → Environment Variables* crear `EDUNET_API_URL`, por ejemplo
-   `https://api.edunet.example.com`, y volver a desplegar si ya se había
-   desplegado antes.
+3. En *Settings → Environment Variables* crear `EDUNET_API_URL` con la URL del
+   backend, sin barra final (por ejemplo `http://IP-DE-LA-VM`), y redesplegar.
 
 Para cambiar de backend basta editar esa variable y redesplegar; no se toca el
 código.
 
-> [!IMPORTANT]
-> Vercel sirve el portal por **HTTPS**. Un backend en `http://…` queda bloqueado
-> por el navegador (contenido mixto) y el portal muestra "Sin conexión con la
-> API". Antes de desplegar, la API debe responder por HTTPS: un túnel (Cloudflare
-> Tunnel, ngrok) o un proxy con certificado delante de la VM de aplicación.
-> `EDUNET_API_URL` debe apuntar a esa URL HTTPS, sin barra final.
+> [!NOTE]
+> El proxy de Vercel reenvía cuerpos de petición de hasta ~4,5 MB, así que una
+> entrega mayor a ese tamaño falla aunque la API acepte hasta 10 MB. Si hace falta,
+> subir el backend a HTTPS (Cloudflare Tunnel o un proxy con certificado) y poner
+> esa URL en `EDUNET_API_URL`; nada más cambia. También conviene revisar que los
+> filtros de auditoría (parámetros en la URL) sigan funcionando a través del proxy.
 
 ## Estructura
 

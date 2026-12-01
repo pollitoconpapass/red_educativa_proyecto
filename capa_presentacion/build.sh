@@ -1,11 +1,18 @@
 #!/bin/sh
-# En Vercel, la URL de la API llega por la variable de entorno EDUNET_API_URL.
-# Localmente no se ejecuta: js/config.js mantiene su valor por defecto.
+# Escribe js/config.js (archivo no versionado) a partir de EDUNET_API_URL.
+# En Vercel el navegador llama a /api, que vercel.json proxya al backend por HTTP
+# (así el HTTPS de Vercel evita el bloqueo por contenido mixto).
 set -e
 
 if [ -z "$EDUNET_API_URL" ]; then
-  echo "Falta EDUNET_API_URL en las variables de entorno de Vercel" >&2
+  echo "Falta EDUNET_API_URL en las variables de entorno" >&2
   exit 1
 fi
 
-printf 'window.EDUNET_API_URL = "%s";\n' "$EDUNET_API_URL" > js/config.js
+if [ -n "$VERCEL" ]; then
+  base="/api"
+else
+  base="$EDUNET_API_URL"
+fi
+
+printf 'window.EDUNET_API_URL = "%s";\n' "$base" > js/config.js
